@@ -63,7 +63,9 @@ class EcommerceMigrationService:
         self.active_items[item_id] = item
         file_path = self.storage_dir / f"{item_id}.json"
         file_path.write_text(item.model_dump_json(indent=2), encoding="utf-8")
-        logger.info(f"[EcommerceMigration] Staged product '{item.title}' for relisting to {item.target_app}")
+        logger.info(
+            f"[EcommerceMigration] Staged product '{item.title}' for relisting to {item.target_app}"
+        )
         return str(file_path)
 
     def load_staged_product(self, item_id: str) -> ProductListingItem | None:
@@ -88,10 +90,7 @@ class EcommerceMigrationService:
         custom_instructions: str | None = None,
     ) -> str:
         """Generate high-precision structured goal for Artemis multi-agent executor."""
-        base_prompt = (
-            f"【跨平台电商全流程搬家任务】\n"
-            f"1. 首先启动 {source_app_name}，"
-        )
+        base_prompt = f"【跨平台电商全流程搬家任务】\n1. 首先启动 {source_app_name}，"
         if product_keyword:
             base_prompt += f"进入商品管理或店铺后台，搜索并打开商品「{product_keyword}」；\n"
         else:

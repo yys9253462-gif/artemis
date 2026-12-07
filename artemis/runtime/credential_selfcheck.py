@@ -100,7 +100,9 @@ def _active_target() -> tuple[str, str, str] | None:
     return provider, model, api_key
 
 
-async def run_credential_selfcheck(timeout: float = DEFAULT_TIMEOUT_SECONDS) -> CredentialSelfCheckResult:
+async def run_credential_selfcheck(
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+) -> CredentialSelfCheckResult:
     """Verify the active LLM credential once. Never raises."""
     target = _active_target()
     if target is None:
@@ -138,8 +140,7 @@ async def run_credential_selfcheck(timeout: float = DEFAULT_TIMEOUT_SECONDS) -> 
     elapsed = time.monotonic() - started
     if valid:
         logger.info(
-            f"[CredentialSelfCheck] {provider}/{model} credential accepted "
-            f"({elapsed:.2f}s)."
+            f"[CredentialSelfCheck] {provider}/{model} credential accepted ({elapsed:.2f}s)."
         )
         return CredentialSelfCheckResult(
             status="ok", provider=provider, model=model, message=message

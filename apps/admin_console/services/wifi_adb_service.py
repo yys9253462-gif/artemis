@@ -80,7 +80,11 @@ class WifiAdbService:
                 stderr=subprocess.PIPE,
             )
             stdout, stderr = await proc.communicate()
-            return proc.returncode or 0, stdout.decode("utf-8", errors="replace"), stderr.decode("utf-8", errors="replace")
+            return (
+                proc.returncode or 0,
+                stdout.decode("utf-8", errors="replace"),
+                stderr.decode("utf-8", errors="replace"),
+            )
         except Exception as e:
             logger.error(f"Failed to execute adb {args}: {e}")
             return -1, "", str(e)
@@ -98,12 +102,7 @@ class WifiAdbService:
                 serial = parts[0]
                 state = parts[1]
                 is_wifi = ":" in serial
-                devices.append({
-                    "serial": serial,
-                    "state": state,
-                    "is_wifi": is_wifi,
-                    "info": line
-                })
+                devices.append({"serial": serial, "state": state, "is_wifi": is_wifi, "info": line})
         return devices
 
     async def connect_device(self, address: str) -> dict[str, Any]:
@@ -111,7 +110,7 @@ class WifiAdbService:
         address = address.strip()
         if not address:
             return {"success": False, "message": "Address cannot be empty."}
-        
+
         if ":" not in address:
             address = f"{address}:5555"
 
@@ -122,11 +121,7 @@ class WifiAdbService:
             self._known_endpoints.add(address)
             self._persist_known_endpoints()
             logger.info(f"[WifiAdb] Successfully connected to {address}")
-        return {
-            "success": success,
-            "address": address,
-            "output": output
-        }
+        return {"success": success, "address": address, "output": output}
 
     #: Android 11+ hands out the wireless-debugging connect port from this range.
     _SNIFF_PORT_RANGE: tuple[int, int] = (35000, 44000)
@@ -157,7 +152,9 @@ class WifiAdbService:
             results = ex.map(check_port, range(start, end))
         return sorted(port for port in results if port is not None)
 
-    async def pair_device(self, address: str, pairing_code: str, connect_port: str | None = None) -> dict[str, Any]:
+    async def pair_device(
+        self, address: str, pairing_code: str, connect_port: str | None = None
+    ) -> dict[str, Any]:
         """Pair an Android 11+ wireless debugging device using IP:Port and Pairing Code, then auto-connect with ultra-fast port sniffing."""
         address = address.strip()
         pairing_code = pairing_code.strip()
@@ -185,22 +182,28 @@ class WifiAdbService:
                 open_ports = await asyncio.to_thread(self.sniff_host_ports_fast, host_ip)
                 # Exclude the temporary pairing port itself
                 comm_ports = [p for p in open_ports if str(p) != pair_port_str]
-                
+
                 # If sniffer found candidate ports, try them first; then fallback to mDNS or 5555
                 candidate_endpoints = [f"{host_ip}:{p}" for p in comm_ports]
-                
+
                 # Check mDNS as auxiliary
                 mdns_list = await self.scan_mdns_services()
                 for item in mdns_list:
                     ep = item.get("endpoint", "")
-                    if ep.startswith(host_ip + ":") and ep not in candidate_endpoints and ep != address:
+                    if (
+                        ep.startswith(host_ip + ":")
+                        and ep not in candidate_endpoints
+                        and ep != address
+                    ):
                         candidate_endpoints.append(ep)
 
                 # Fallback to standard 5555
                 if f"{host_ip}:5555" not in candidate_endpoints:
                     candidate_endpoints.append(f"{host_ip}:5555")
 
-            logger.info(f"[WifiAdb] Attempting auto-connection to candidate endpoints: {candidate_endpoints}")
+            logger.info(
+                f"[WifiAdb] Attempting auto-connection to candidate endpoints: {candidate_endpoints}"
+            )
 
             # Try connecting until one succeeds
             for target_ep in candidate_endpoints:
@@ -209,7 +212,9 @@ class WifiAdbService:
                     connect_success = True
                     connect_msg = conn_res.get("output", "")
                     connected_endpoint = target_ep
-                    logger.info(f"[WifiAdb] Successfully auto-connected to {target_ep} after pairing!")
+                    logger.info(
+                        f"[WifiAdb] Successfully auto-connected to {target_ep} after pairing!"
+                    )
                     break
 
             # Disconnect any accidental offline connection to the temporary pairing port
@@ -224,7 +229,7 @@ class WifiAdbService:
             "output": output,
             "connect_success": connect_success,
             "connect_message": connect_msg,
-            "connected_endpoint": connected_endpoint
+            "connected_endpoint": connected_endpoint,
         }
 
     async def scan_mdns_services(self) -> list[dict[str, Any]]:
@@ -239,11 +244,13 @@ class WifiAdbService:
             parts = line.split()
             for part in parts:
                 if ":" in part and re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}:\d+$", part):
-                    discovered.append({
-                        "name": parts[0] if len(parts) > 1 else "Unknown Device",
-                        "endpoint": part,
-                        "raw": line
-                    })
+                    discovered.append(
+                        {
+                            "name": parts[0] if len(parts) > 1 else "Unknown Device",
+                            "endpoint": part,
+                            "raw": line,
+                        }
+                    )
         return discovered
 
     def _get_local_subnet_base(self) -> str | None:
@@ -260,7 +267,9 @@ class WifiAdbService:
             pass
         return "192.168.5"
 
-    async def scan_subnet(self, subnet_base: str | None = None, port: int = 5555, timeout: float = 0.25) -> list[str]:
+    async def scan_subnet(
+        self, subnet_base: str | None = None, port: int = 5555, timeout: float = 0.25
+    ) -> list[str]:
         """Fast parallel probing for devices listening on ADB Wi-Fi port."""
         if self._scanning:
             return []
@@ -271,10 +280,12 @@ class WifiAdbService:
         async def probe_ip(host: str):
             loop = asyncio.get_running_loop()
             try:
+
                 def check():
                     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
                         s.settimeout(timeout)
                         return s.connect_ex((host, port)) == 0
+
                 is_open = await loop.run_in_executor(None, check)
                 if is_open:
                     found_ips.append(f"{host}:{port}")
@@ -308,10 +319,7 @@ class WifiAdbService:
 
         # Refresh device list
         active_devices = await self.get_connected_devices()
-        return {
-            "attempts": results,
-            "connected_devices": active_devices
-        }
+        return {"attempts": results, "connected_devices": active_devices}
 
     async def _watchdog_loop(self):
         """Background health check: periodically reconnects known Wi-Fi endpoints if disconnected."""
@@ -328,7 +336,9 @@ class WifiAdbService:
                     # 2-second poll never creates overlapping ADB processes.
                     async with self._reconnect_lock:
                         for endpoint in missing:
-                            logger.info(f"[WifiAdb Watchdog] Reconnecting offline device: {endpoint}")
+                            logger.info(
+                                f"[WifiAdb Watchdog] Reconnecting offline device: {endpoint}"
+                            )
                             result = await self.connect_device(endpoint)
                             if not result.get("success"):
                                 # Android 11+ may change its connect port after a

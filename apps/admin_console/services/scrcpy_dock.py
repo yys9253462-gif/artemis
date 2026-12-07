@@ -83,6 +83,7 @@ class ScrcpyCompanionDock:
     def _send_clipboard_to_phone(self):
         try:
             import win32clipboard
+
             win32clipboard.OpenClipboard()
             text = win32clipboard.GetClipboardData(win32con.CF_UNICODETEXT)
             win32clipboard.CloseClipboard()
@@ -158,9 +159,14 @@ class ScrcpyCompanionDock:
             className,
             "CompanionSideBar",
             win32con.WS_POPUP | win32con.WS_VISIBLE | win32con.WS_BORDER,
-            t_rect[2] - 1, max(10, t_rect[1] + 30), dock_w, dock_h,
+            t_rect[2] - 1,
+            max(10, t_rect[1] + 30),
+            dock_w,
+            dock_h,
             self.target_hwnd,  # OWNER HWND
-            0, hInstance, None
+            0,
+            hInstance,
+            None,
         )
 
         buttons = [
@@ -177,10 +183,20 @@ class ScrcpyCompanionDock:
         for idx, (text, bid) in enumerate(buttons):
             by = 6 + idx * 37
             win32gui.CreateWindow(
-                "BUTTON", text,
-                win32con.WS_TABSTOP | win32con.WS_VISIBLE | win32con.WS_CHILD | win32con.BS_PUSHBUTTON,
-                5, by, 60, 32,
-                self.dock_hwnd, bid, hInstance, None
+                "BUTTON",
+                text,
+                win32con.WS_TABSTOP
+                | win32con.WS_VISIBLE
+                | win32con.WS_CHILD
+                | win32con.BS_PUSHBUTTON,
+                5,
+                by,
+                60,
+                32,
+                self.dock_hwnd,
+                bid,
+                hInstance,
+                None,
             )
 
         self.is_running = True
@@ -197,8 +213,11 @@ class ScrcpyCompanionDock:
                     win32gui.SetWindowPos(
                         self.dock_hwnd,
                         win32con.HWND_TOPMOST,
-                        r[2] - 1, max(10, r[1] + 30), dock_w, dock_h,
-                        win32con.SWP_NOACTIVATE | win32con.SWP_SHOWWINDOW
+                        r[2] - 1,
+                        max(10, r[1] + 30),
+                        dock_w,
+                        dock_h,
+                        win32con.SWP_NOACTIVATE | win32con.SWP_SHOWWINDOW,
                     )
             except Exception:
                 pass
@@ -232,6 +251,7 @@ def launch_companion_dock(serial: str | None = None, window_keyword: str = "Arte
 
 if __name__ == "__main__":
     import sys
+
     target_serial = sys.argv[1] if len(sys.argv) > 1 else None
     dock = ScrcpyCompanionDock(serial=target_serial)
     dock.run_gui_loop()

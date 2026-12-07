@@ -48,22 +48,26 @@ async def hopper(
     use_fallback: bool = True,
 ) -> HopperOutput:
     logger.info(f"Starting Hopper Agent (use_fallback={use_fallback})")
-    system_message = Template(
-        Path(__file__).parent.joinpath("hopper.md").read_text(encoding="utf-8")
-    ).render() + "\n\nCRITICAL: Respond ONLY with a valid JSON markdown block containing fields 'found', 'output', and 'reason'."
+    system_message = (
+        Template(Path(__file__).parent.joinpath("hopper.md").read_text(encoding="utf-8")).render()
+        + "\n\nCRITICAL: Respond ONLY with a valid JSON markdown block containing fields 'found', 'output', and 'reason'."
+    )
     messages = [
         SystemMessage(content=system_message),
         HumanMessage(content=f"{request}\nHere is the data you must dig:\n{data}"),
     ]
 
     from artemis.llm.structured import parse_structured
+
     base_llm = get_llm(ctx=ctx, name="hopper", is_utils=True)
     try:
         if use_fallback:
             base_fallback = get_llm(ctx=ctx, name="hopper", is_utils=True, use_fallback=True)
             res = await with_fallback(
                 main_call=lambda: invoke_llm_with_timeout_message(base_llm.ainvoke(messages)),
-                fallback_call=lambda: invoke_llm_with_timeout_message(base_fallback.ainvoke(messages)),
+                fallback_call=lambda: invoke_llm_with_timeout_message(
+                    base_fallback.ainvoke(messages)
+                ),
             )
         else:
             res = await invoke_llm_with_timeout_message(base_llm.ainvoke(messages))
@@ -80,7 +84,9 @@ async def hopper(
             if hasattr(res, "tool_calls") and res.tool_calls:
                 args = res.tool_calls[0].get("args", {})
                 return HopperOutput(**args)
-            return HopperOutput(found=False, output=None, reason="Failed to parse structured JSON response")
+            return HopperOutput(
+                found=False, output=None, reason="Failed to parse structured JSON response"
+            )
         return parsed
     except Exception as e:
         logger.error(f"Hopper LLM invocation failed: {e}")

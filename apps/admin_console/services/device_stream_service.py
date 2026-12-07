@@ -169,16 +169,14 @@ class DeviceStreamService:
         capture = await self._get_or_create_capture(serial)
         if not capture:
             # Empty stream when no device connected
-            yield (
-                b"--frame\r\n"
-                b"Content-Type: text/plain\r\n\r\n"
-                b"No device connected\r\n"
-            )
+            yield (b"--frame\r\nContent-Type: text/plain\r\n\r\nNo device connected\r\n")
             return
         async for chunk in capture.mjpeg_generator():
             yield chunk
 
-    async def inject_touch_event(self, action: str, data: dict, target_serial: str | None = None) -> bool:
+    async def inject_touch_event(
+        self, action: str, data: dict, target_serial: str | None = None
+    ) -> bool:
         """Inject virtual touch events (tap, swipe, keyevent, text) directly to device(s)."""
         # If target_serial is "all" or sync=True, inject to all connected devices simultaneously
         sync_all = data.get("sync", False) or target_serial == "all"
@@ -214,7 +212,9 @@ class DeviceStreamService:
                     x2 = int(data.get("x2", 0))
                     y2 = int(data.get("y2", 0))
                     duration = int(data.get("duration", 300))
-                    proc = await asyncio.create_subprocess_exec(*prefix, "swipe", str(x1), str(y1), str(x2), str(y2), str(duration))
+                    proc = await asyncio.create_subprocess_exec(
+                        *prefix, "swipe", str(x1), str(y1), str(x2), str(y2), str(duration)
+                    )
                     await proc.communicate()
                     success = success and (proc.returncode == 0)
 

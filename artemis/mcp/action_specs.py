@@ -241,7 +241,6 @@ async def _wire_focus_and_clear_text(actuator: Any, a: dict[str, Any]) -> Action
     return await actuator.focus_and_clear_text(int(a["target"][0]), int(a["target"][1]))
 
 
-
 async def _wire_take_over(actuator: Any, a: dict[str, Any]) -> ActionResult:
     return await actuator.take_over(a.get("message", "需要用户人工协助接管操作"))
 

@@ -74,9 +74,7 @@ def init_command() -> None:
                 timeout=5,
             )
             lines = [
-                line_str.strip()
-                for line_str in (res.stdout or "").splitlines()
-                if line_str.strip()
+                line_str.strip() for line_str in (res.stdout or "").splitlines() if line_str.strip()
             ]
             for line in lines[1:]:
                 parts = line.split()

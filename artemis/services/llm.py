@@ -605,8 +605,7 @@ class RobustChatModelWrapper:
         if schema is not None and isinstance(schema, type) and issubclass(schema, BaseModel):
             tool_name = schema.__name__
             bound = self.base_model.bind_tools(
-                [schema],
-                tool_choice={"type": "function", "function": {"name": tool_name}}
+                [schema], tool_choice={"type": "function", "function": {"name": tool_name}}
             )
 
             async def _ainvoke(input_data, config=None):
@@ -617,7 +616,7 @@ class RobustChatModelWrapper:
                         if tc.get("name") == tool_name:
                             return schema.model_validate(tc.get("args", {}))
                     return schema.model_validate(res.tool_calls[0].get("args", {}))
-                
+
                 # 2. Check function_call in additional_kwargs
                 add_kwargs = getattr(res, "additional_kwargs", {})
                 if add_kwargs and add_kwargs.get("function_call"):

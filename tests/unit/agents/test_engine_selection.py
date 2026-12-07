@@ -55,9 +55,7 @@ def _explorer(model: str, *, client: object | None = None) -> Explorer:
 def test_explorer_non_gemini_model_never_uses_native():
     """A non-Gemini model cannot be driven by the google-genai SDK, key or not."""
     explorer = _explorer(NON_GEMINI_MODEL, client=MagicMock())
-    with patch(
-        "artemis.agents.explorer.explorer.settings.GOOGLE_API_KEY", SecretStr("k")
-    ):
+    with patch("artemis.agents.explorer.explorer.settings.GOOGLE_API_KEY", SecretStr("k")):
         assert explorer._detect_native_engine() is False
 
 
@@ -65,35 +63,27 @@ def test_explorer_shared_client_forces_native_without_google_key():
     """A pooled client on the context is enough -- this is the relay deployment path."""
     client = MagicMock()
     explorer = _explorer(GEMINI_MODEL, client=client)
-    with patch(
-        "artemis.agents.explorer.explorer.settings.GOOGLE_API_KEY", None
-    ):
+    with patch("artemis.agents.explorer.explorer.settings.GOOGLE_API_KEY", None):
         assert explorer._detect_native_engine() is True
 
 
 def test_explorer_gemini_without_key_falls_back_to_universal():
     """No key and no pooled client: the SDK cannot be built, so LangChain runs."""
     explorer = _explorer(GEMINI_MODEL, client=None)
-    with patch(
-        "artemis.agents.explorer.explorer.settings.GOOGLE_API_KEY", None
-    ):
+    with patch("artemis.agents.explorer.explorer.settings.GOOGLE_API_KEY", None):
         assert explorer._detect_native_engine() is False
 
 
 def test_explorer_gemini_with_key_uses_native():
     explorer = _explorer(GEMINI_MODEL, client=None)
-    with patch(
-        "artemis.agents.explorer.explorer.settings.GOOGLE_API_KEY", SecretStr("k")
-    ):
+    with patch("artemis.agents.explorer.explorer.settings.GOOGLE_API_KEY", SecretStr("k")):
         assert explorer._detect_native_engine() is True
 
 
 def test_explorer_empty_key_is_treated_as_absent():
     """An empty SecretStr must not select the native engine."""
     explorer = _explorer(GEMINI_MODEL, client=None)
-    with patch(
-        "artemis.agents.explorer.explorer.settings.GOOGLE_API_KEY", SecretStr("")
-    ):
+    with patch("artemis.agents.explorer.explorer.settings.GOOGLE_API_KEY", SecretStr("")):
         assert explorer._detect_native_engine() is False
 
 

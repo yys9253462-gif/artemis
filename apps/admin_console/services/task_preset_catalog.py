@@ -126,7 +126,9 @@ PRESET_TASK_CATALOG: list[TaskPreset] = [
         category="cross_app",
         tag="抖店 + 千牛",
         apps=[
-            AppInfo(name="抖店", icon="store", pkg="com.ss.android.ugc.aweme", category="ecommerce"),
+            AppInfo(
+                name="抖店", icon="store", pkg="com.ss.android.ugc.aweme", category="ecommerce"
+            ),
             AppInfo(name="千牛", icon="storefront", pkg="com.taobao.qianniu", category="ecommerce"),
         ],
         required_packages=["com.taobao.qianniu"],

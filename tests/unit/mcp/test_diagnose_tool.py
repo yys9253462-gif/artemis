@@ -869,9 +869,7 @@ def test_verify_credentials_uses_the_configured_relay_for_openai(temp_trace_env)
         ProbeStatus.PASS,
         category=ProbeCategory.CREDENTIALS,
         metadata={
-            "providers": [
-                {"provider": "openai", "label": "ChatGPT", "raw_key": "SECRET-OPENAI"}
-            ],
+            "providers": [{"provider": "openai", "label": "ChatGPT", "raw_key": "SECRET-OPENAI"}],
             "api_keys": {},
         },
     )
@@ -892,9 +890,7 @@ def test_verify_credentials_omits_base_url_without_a_relay(temp_trace_env):
         ProbeStatus.PASS,
         category=ProbeCategory.CREDENTIALS,
         metadata={
-            "providers": [
-                {"provider": "openai", "label": "ChatGPT", "raw_key": "SECRET-OPENAI"}
-            ],
+            "providers": [{"provider": "openai", "label": "ChatGPT", "raw_key": "SECRET-OPENAI"}],
             "api_keys": {},
         },
     )

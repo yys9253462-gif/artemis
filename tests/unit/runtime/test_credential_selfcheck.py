@@ -181,9 +181,7 @@ async def test_rejection_is_broadcast_to_clients():
                 )
             ),
         ),
-        patch(
-            "apps.admin_console.services.task_queue_service.task_queue_service", service
-        ),
+        patch("apps.admin_console.services.task_queue_service.task_queue_service", service),
     ):
         result = await check.run_and_announce()
     assert result.rejected is True
@@ -206,9 +204,7 @@ async def test_success_is_not_broadcast():
                 )
             ),
         ),
-        patch(
-            "apps.admin_console.services.task_queue_service.task_queue_service", service
-        ),
+        patch("apps.admin_console.services.task_queue_service.task_queue_service", service),
     ):
         await check.run_and_announce()
     service._broadcast_event.assert_not_called()

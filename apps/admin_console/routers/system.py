@@ -262,6 +262,7 @@ async def dismiss_emulator():
 
 class UpdateCustomRelayRequest(BaseModel):
     """Payload to update custom OpenAI-compatible relay endpoint and model settings."""
+
     base_url: str = Field(description="Relay service Base URL (e.g. https://gpt.isoziyuan.com/v1)")
     api_key: str = Field(description="Relay API Key")
     model: str = Field(default="gemini-3.8-flash-high", description="Primary vision model")
@@ -304,10 +305,18 @@ async def update_custom_relay_configuration(request: UpdateCustomRelayRequest):
     updated_keys = set()
     new_lines = []
     for line in lines_env:
-        if line.startswith("OPENAI_API_KEY=") or line.startswith("#OPENAI_API_KEY=") or line.startswith("# OPENAI_API_KEY="):
+        if (
+            line.startswith("OPENAI_API_KEY=")
+            or line.startswith("#OPENAI_API_KEY=")
+            or line.startswith("# OPENAI_API_KEY=")
+        ):
             new_lines.append(f"OPENAI_API_KEY={clean_key}")
             updated_keys.add("OPENAI_API_KEY")
-        elif line.startswith("OPENAI_BASE_URL=") or line.startswith("#OPENAI_BASE_URL=") or line.startswith("# OPENAI_BASE_URL="):
+        elif (
+            line.startswith("OPENAI_BASE_URL=")
+            or line.startswith("#OPENAI_BASE_URL=")
+            or line.startswith("# OPENAI_BASE_URL=")
+        ):
             new_lines.append(f"OPENAI_BASE_URL={clean_url}")
             updated_keys.add("OPENAI_BASE_URL")
         else:
@@ -331,7 +340,11 @@ async def update_custom_relay_configuration(request: UpdateCustomRelayRequest):
         if config_path_obj.exists():
             cfg_text = config_path_obj.read_text(encoding="utf-8")
             def_pattern = r'"default"\s*:\s*\{[^\}]*\}'
-            fallback_part = f',\n    "fallback": {{\n      "provider": "openai",\n      "model": "{clean_fallback}"\n    }}' if clean_fallback else ''
+            fallback_part = (
+                f',\n    "fallback": {{\n      "provider": "openai",\n      "model": "{clean_fallback}"\n    }}'
+                if clean_fallback
+                else ""
+            )
             new_default = f'"default": {{\n    "provider": "openai",\n    "model": "{clean_model}"{fallback_part}\n  }}'
             cfg_text_updated = re.sub(def_pattern, new_default, cfg_text, count=1)
             config_path_obj.write_text(cfg_text_updated, encoding="utf-8")

@@ -158,12 +158,17 @@ class SchedulerService:
         try:
             self._storage_path.parent.mkdir(parents=True, exist_ok=True)
             raw_list = [t.to_dict() for t in self._tasks.values()]
-            self._storage_path.write_text(json.dumps(raw_list, indent=2, ensure_ascii=False), encoding="utf-8")
+            self._storage_path.write_text(
+                json.dumps(raw_list, indent=2, ensure_ascii=False), encoding="utf-8"
+            )
         except Exception as e:
             logger.error(f"[Scheduler] Failed to save scheduled tasks: {e}")
 
     def list_tasks(self) -> list[dict[str, Any]]:
-        return [t.to_dict() for t in sorted(self._tasks.values(), key=lambda x: x.created_at, reverse=True)]
+        return [
+            t.to_dict()
+            for t in sorted(self._tasks.values(), key=lambda x: x.created_at, reverse=True)
+        ]
 
     def add_task(
         self,
@@ -185,7 +190,9 @@ class SchedulerService:
         )
         self._tasks[task.task_id] = task
         self._save_tasks()
-        logger.info(f"[Scheduler] Added scheduled task '{task.name}' ({task.task_id}) next run at {task.next_run_at}")
+        logger.info(
+            f"[Scheduler] Added scheduled task '{task.name}' ({task.task_id}) next run at {task.next_run_at}"
+        )
         return task.to_dict()
 
     def delete_task(self, task_id: str) -> bool:
@@ -215,7 +222,9 @@ class SchedulerService:
         try:
             from apps.admin_console.services.task_queue_service import task_queue_service
 
-            logger.info(f"[Scheduler] Executing scheduled automation task: '{task.name}' - Goal: {task.goal}")
+            logger.info(
+                f"[Scheduler] Executing scheduled automation task: '{task.name}' - Goal: {task.goal}"
+            )
             # Enqueue into the existing unified queue service using enqueue_tasks
             res = await task_queue_service.enqueue_tasks(
                 goals=[task.goal],
@@ -233,7 +242,9 @@ class SchedulerService:
             self._save_tasks()
             return True
         except Exception as e:
-            logger.error(f"[Scheduler] Error triggering scheduled task {task.task_id}: {e}", exc_info=True)
+            logger.error(
+                f"[Scheduler] Error triggering scheduled task {task.task_id}: {e}", exc_info=True
+            )
             return False
 
     async def _scheduler_loop(self):

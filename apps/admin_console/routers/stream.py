@@ -58,11 +58,13 @@ async def get_all_devices_stream_state():
         }
         for s in serials
     ]
-    return JSONResponse({
-        "total": len(serials),
-        "devices": devices_info,
-        "primary_serial": serials[0] if serials else None
-    })
+    return JSONResponse(
+        {
+            "total": len(serials),
+            "devices": devices_info,
+            "primary_serial": serials[0] if serials else None,
+        }
+    )
 
 
 @router.get("/api/stream/device-state")
@@ -86,7 +88,9 @@ async def inject_device_touch(request: Request):
     payload = await request.json()
     action = payload.get("action", "tap")
     target_device = payload.get("device")
-    success = await device_stream_service.inject_touch_event(action, payload, target_serial=target_device)
+    success = await device_stream_service.inject_touch_event(
+        action, payload, target_serial=target_device
+    )
     return JSONResponse({"success": success, "action": action, "device": target_device})
 
 
@@ -106,24 +110,33 @@ async def launch_native_scrcpy(request: Request):
     cmd = [scrcpy_bin]
     if target_serial:
         cmd.extend(["-s", target_serial])
-    
+
     title_serial = f" - {target_serial}" if target_serial else ""
-    cmd.extend([
-        f"--window-title=Artemis 极速真机操控 (60fps 零延迟){title_serial}",
-        "-m", "1080",
-        "--max-fps", "60",
-        "--always-on-top",
-        "--keyboard=uhid",  # 模拟物理键盘，电脑输入法打字直接无缝输入到手机！
-    ])
+    cmd.extend(
+        [
+            f"--window-title=Artemis 极速真机操控 (60fps 零延迟){title_serial}",
+            "-m",
+            "1080",
+            "--max-fps",
+            "60",
+            "--always-on-top",
+            "--keyboard=uhid",  # 模拟物理键盘，电脑输入法打字直接无缝输入到手机！
+        ]
+    )
     try:
         proc = await asyncio.create_subprocess_exec(
-            *cmd,
-            stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.DEVNULL
+            *cmd, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL
         )
         # Launch the companion physical dock bar attached right below the scrcpy window
         launch_companion_dock(serial=target_serial, window_keyword="Artemis")
-        return JSONResponse({"success": True, "pid": proc.pid, "device": target_serial, "message": "Scrcpy 极速窗口与实体导航控制栏已开启"})
+        return JSONResponse(
+            {
+                "success": True,
+                "pid": proc.pid,
+                "device": target_serial,
+                "message": "Scrcpy 极速窗口与实体导航控制栏已开启",
+            }
+        )
     except Exception as e:
         return JSONResponse({"success": False, "error": str(e)})
 
@@ -131,6 +144,7 @@ async def launch_native_scrcpy(request: Request):
 # ---------------------------------------------------------------------------
 # Wireless ADB Management Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.get("/api/wifi-adb/devices")
 async def list_wifi_adb_devices():
