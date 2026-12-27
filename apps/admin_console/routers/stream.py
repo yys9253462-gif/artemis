@@ -18,8 +18,12 @@ Exposes real-time screen streaming and bidirectional user touch injection endpoi
 """
 
 import asyncio
+import json
+import logging
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, StreamingResponse
+
+logger = logging.getLogger("artemis.stream_router")
 
 try:
     from admin_console.services.device_stream_service import device_stream_service
@@ -102,7 +106,9 @@ async def launch_native_scrcpy(request: Request):
 
     try:
         body = await request.json()
-    except Exception:
+    except (json.JSONDecodeError, ValueError, RuntimeError) as exc:
+        # 空请求体、非法 JSON 或客户端提前断开时回退为空字典
+        logger.debug("Ignoring invalid or empty scrcpy launch payload: %s", exc)
         body = {}
 
     target_serial = body.get("device") or await device_stream_service.get_device_serial()
@@ -137,7 +143,8 @@ async def launch_native_scrcpy(request: Request):
                 "message": "Scrcpy 极速窗口与实体导航控制栏已开启",
             }
         )
-    except Exception as e:
+    except (OSError, ValueError, RuntimeError) as e:
+        logger.warning("Failed to launch scrcpy window: %s", e)
         return JSONResponse({"success": False, "error": str(e)})
 
 

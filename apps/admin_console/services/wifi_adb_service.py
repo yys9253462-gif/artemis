@@ -85,7 +85,7 @@ class WifiAdbService:
                 stdout.decode("utf-8", errors="replace"),
                 stderr.decode("utf-8", errors="replace"),
             )
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError, ValueError, RuntimeError) as e:
             logger.error(f"Failed to execute adb {args}: {e}")
             return -1, "", str(e)
 
@@ -220,8 +220,12 @@ class WifiAdbService:
             # Disconnect any accidental offline connection to the temporary pairing port
             try:
                 await self.run_adb_cmd("disconnect", address)
-            except Exception:
-                pass
+            except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
+                logger.debug(
+                    "[WifiAdb] Failed to disconnect temporary pairing endpoint %s: %s",
+                    address,
+                    exc,
+                )
 
         return {
             "success": success,
@@ -256,15 +260,14 @@ class WifiAdbService:
     def _get_local_subnet_base(self) -> str | None:
         """Find local host IPv4 subnet base (e.g. 192.168.5)."""
         try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.connect(("8.8.8.8", 80))
-            ip = s.getsockname()[0]
-            s.close()
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.connect(("8.8.8.8", 80))
+                ip = s.getsockname()[0]
             parts = ip.split(".")
             if len(parts) == 4:
                 return ".".join(parts[:3])
-        except Exception:
-            pass
+        except OSError as exc:
+            logger.debug("[WifiAdb] Failed to detect local subnet base: %s", exc)
         return "192.168.5"
 
     async def scan_subnet(
@@ -289,8 +292,8 @@ class WifiAdbService:
                 is_open = await loop.run_in_executor(None, check)
                 if is_open:
                     found_ips.append(f"{host}:{port}")
-            except Exception:
-                pass
+            except (OSError, RuntimeError, ValueError) as exc:
+                logger.debug("[WifiAdb] Subnet probe failed for %s:%s: %s", host, port, exc)
 
         try:
             tasks = [probe_ip(f"{base}.{i}") for i in range(1, 255)]
@@ -347,7 +350,7 @@ class WifiAdbService:
                                 await self.auto_discover_and_connect()
             except asyncio.CancelledError:
                 break
-            except Exception as e:
+            except (OSError, subprocess.SubprocessError, RuntimeError, ValueError) as e:
                 logger.warning(f"[WifiAdb Watchdog] Unexpected check error: {e}")
 
     def start_watchdog(self):

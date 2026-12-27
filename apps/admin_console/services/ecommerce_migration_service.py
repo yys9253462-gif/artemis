@@ -28,7 +28,7 @@ import os
 from pathlib import Path
 import time
 from typing import Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from artemis.config import TRACES_PATH
 
@@ -78,7 +78,7 @@ class EcommerceMigrationService:
                 item = ProductListingItem(**data)
                 self.active_items[item_id] = item
                 return item
-            except Exception as e:
+            except (OSError, json.JSONDecodeError, ValidationError, TypeError, ValueError) as e:
                 logger.error(f"[EcommerceMigration] Error loading staged product: {e}")
         return None
 

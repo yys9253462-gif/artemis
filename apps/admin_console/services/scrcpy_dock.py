@@ -26,6 +26,7 @@ of the active Scrcpy window with true 60Hz real-time position tracking:
 - [📋 粘贴] (Paste clipboard text into phone)
 """
 
+import logging
 import os
 import subprocess
 import threading
@@ -33,12 +34,18 @@ import time
 
 from artemis.toolchain import find_adb
 
+logger = logging.getLogger("artemis.scrcpy_dock")
+
 try:
+    import pywintypes
     import win32api
     import win32con
     import win32gui
+
+    _WIN32_ERROR: type[OSError] | type[pywintypes.error] = pywintypes.error
 except ImportError:
     win32gui = None
+    _WIN32_ERROR = OSError
 
 
 class ScrcpyCompanionDock:
@@ -62,7 +69,8 @@ class ScrcpyCompanionDock:
                         cls_name = win32gui.GetClassName(hwnd)
                         if cls_name == "SDL_app":
                             res.append(hwnd)
-                    except Exception:
+                    except (OSError, RuntimeError, _WIN32_ERROR) as exc:
+                        logger.debug("[ScrcpyDock] Failed to query window class name: %s", exc)
                         res.append(hwnd)
 
         win32gui.EnumWindows(enum_cb, found)
@@ -77,8 +85,8 @@ class ScrcpyCompanionDock:
                 cmd.extend(["-s", self.serial])
             cmd.extend(["shell", "input", "keyevent", keycode])
             subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except Exception as e:
-            print(f"[ScrcpyDock] Failed to send key '{keycode}': {e}")
+        except (OSError, subprocess.SubprocessError, ValueError, RuntimeError) as e:
+            logger.warning("[ScrcpyDock] Failed to send key '%s': %s", keycode, e)
 
     def _send_clipboard_to_phone(self):
         try:
@@ -98,8 +106,16 @@ class ScrcpyCompanionDock:
                     cmd.extend(["-s", self.serial])
                 cmd.extend(["shell", "input", "text", escaped])
                 subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except Exception as e:
-            print(f"[ScrcpyDock] Failed to send clipboard to phone: {e}")
+        except (
+            ImportError,
+            OSError,
+            subprocess.SubprocessError,
+            ValueError,
+            TypeError,
+            RuntimeError,
+            _WIN32_ERROR,
+        ) as e:
+            logger.warning("[ScrcpyDock] Failed to send clipboard to phone: %s", e)
 
     def run_gui_loop(self):
         # Poll for target scrcpy window (up to 30 attempts, 6 seconds)
@@ -146,8 +162,9 @@ class ScrcpyCompanionDock:
         wc.hbrBackground = win32gui.GetStockObject(win32con.LTGRAY_BRUSH)
         try:
             win32gui.RegisterClass(wc)
-        except Exception:
-            pass
+        except (OSError, RuntimeError, _WIN32_ERROR) as exc:
+            # 窗口类重复注册属于预期场景，记录调试日志
+            logger.debug("[ScrcpyDock] Window class registration skipped: %s", exc)
 
         t_rect = win32gui.GetWindowRect(self.target_hwnd)
         dock_w = 72
@@ -219,8 +236,8 @@ class ScrcpyCompanionDock:
                         dock_h,
                         win32con.SWP_NOACTIVATE | win32con.SWP_SHOWWINDOW,
                     )
-            except Exception:
-                pass
+            except (OSError, RuntimeError, _WIN32_ERROR) as exc:
+                logger.debug("[ScrcpyDock] Failed to reposition companion dock: %s", exc)
 
             # Pump all messages for the dock window
             while True:

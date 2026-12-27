@@ -15,6 +15,7 @@
 """System Readiness & Diagnostics Router for Artemis Admin Console."""
 
 import ipaddress
+import logging
 import os
 import secrets
 from urllib.parse import urlsplit
@@ -29,6 +30,7 @@ from artemis.core.diagnostics.adb_server_connection import (
 )
 from artemis.core.diagnostics.schema import SystemReadinessReport
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/system", tags=["system"])
 
 
@@ -348,8 +350,9 @@ async def update_custom_relay_configuration(request: UpdateCustomRelayRequest):
             new_default = f'"default": {{\n    "provider": "openai",\n    "model": "{clean_model}"{fallback_part}\n  }}'
             cfg_text_updated = re.sub(def_pattern, new_default, cfg_text, count=1)
             config_path_obj.write_text(cfg_text_updated, encoding="utf-8")
-    except Exception as exc:
-        pass
+    except (OSError, ValueError, RuntimeError) as exc:
+        # 配置文件读写或路径解析失败时记录告警，避免静默吞错
+        logger.warning("Failed to update artemis.jsonc default model: %s", exc)
 
     readiness_engine.invalidate_cache()
     updated_report = await readiness_engine.run_all(force_refresh=True)

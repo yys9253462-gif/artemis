@@ -24,7 +24,7 @@ import logging
 import subprocess
 import time
 from collections.abc import AsyncGenerator
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 from artemis.toolchain import find_adb
 
@@ -69,7 +69,7 @@ class SingleDeviceCapture:
                             img_small.save(buf, format="JPEG", quality=75)
                             self._latest_frame = buf.getvalue()
                             self._last_frame_time = time.time()
-                        except Exception as dec_err:
+                        except (OSError, ValueError, UnidentifiedImageError) as dec_err:
                             logger.debug(f"[StreamService:{self.serial}] Decode error: {dec_err}")
                             self._latest_frame = clean_png
                             self._last_frame_time = time.time()
@@ -79,7 +79,7 @@ class SingleDeviceCapture:
                 await asyncio.sleep(delay)
             except asyncio.CancelledError:
                 break
-            except Exception as e:
+            except (OSError, subprocess.SubprocessError, ValueError, RuntimeError) as e:
                 logger.debug(f"[StreamService:{self.serial}] Capture error: {e}")
                 await asyncio.sleep(0.5)
 
@@ -145,7 +145,13 @@ class DeviceStreamService:
                 parts = line.strip().split()
                 if len(parts) >= 2 and parts[1] == "device":
                     serials.append(parts[0])
-        except Exception as e:
+        except (
+            OSError,
+            subprocess.SubprocessError,
+            UnicodeDecodeError,
+            ValueError,
+            RuntimeError,
+        ) as e:
             logger.warning(f"Error checking adb devices: {e}")
         return serials
 
@@ -230,7 +236,7 @@ class DeviceStreamService:
                     proc = await asyncio.create_subprocess_exec(*prefix, "text", escaped)
                     await proc.communicate()
                     success = success and (proc.returncode == 0)
-            except Exception as e:
+            except (OSError, subprocess.SubprocessError, ValueError, TypeError, RuntimeError) as e:
                 logger.error(f"[StreamService] Touch event failed on {s} ({action}): {e}")
                 success = False
 

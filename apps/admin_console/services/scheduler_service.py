@@ -80,21 +80,30 @@ class ScheduledTask:
                 if target.timestamp() <= now:
                     target += datetime.timedelta(days=1)
                 return target.timestamp()
-            except Exception:
+            except (ValueError, TypeError, IndexError, OverflowError) as exc:
+                logger.debug(
+                    "[Scheduler] Invalid daily schedule time %r: %s", self.schedule_time, exc
+                )
                 return now + 86400
 
         elif self.schedule_type == "interval":
             try:
                 mins = int(self.schedule_time)
                 return now + max(1, mins) * 60
-            except Exception:
+            except (ValueError, TypeError) as exc:
+                logger.debug(
+                    "[Scheduler] Invalid interval schedule time %r: %s", self.schedule_time, exc
+                )
                 return now + 3600
 
         elif self.schedule_type == "once":
             try:
                 target_dt = datetime.datetime.fromisoformat(self.schedule_time)
                 return target_dt.timestamp()
-            except Exception:
+            except (ValueError, TypeError, OverflowError) as exc:
+                logger.debug(
+                    "[Scheduler] Invalid once schedule time %r: %s", self.schedule_time, exc
+                )
                 return now + 60
 
         return now + 86400
@@ -149,7 +158,7 @@ class SchedulerService:
                 content = self._storage_path.read_text(encoding="utf-8")
                 raw_list = json.loads(content)
                 self._tasks = {item["task_id"]: ScheduledTask.from_dict(item) for item in raw_list}
-            except Exception as e:
+            except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
                 logger.error(f"[Scheduler] Failed to load scheduled tasks: {e}")
                 self._tasks = {}
 
@@ -161,7 +170,7 @@ class SchedulerService:
             self._storage_path.write_text(
                 json.dumps(raw_list, indent=2, ensure_ascii=False), encoding="utf-8"
             )
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             logger.error(f"[Scheduler] Failed to save scheduled tasks: {e}")
 
     def list_tasks(self) -> list[dict[str, Any]]:
@@ -241,7 +250,7 @@ class SchedulerService:
                 task.next_run_at = task.calculate_next_run()
             self._save_tasks()
             return True
-        except Exception as e:
+        except (ImportError, OSError, RuntimeError, ValueError, KeyError, TypeError) as e:
             logger.error(
                 f"[Scheduler] Error triggering scheduled task {task.task_id}: {e}", exc_info=True
             )
@@ -260,7 +269,7 @@ class SchedulerService:
                 await asyncio.sleep(10)
             except asyncio.CancelledError:
                 break
-            except Exception as e:
+            except (OSError, RuntimeError, ValueError, KeyError, TypeError) as e:
                 logger.warning(f"[Scheduler] Unexpected error in loop: {e}")
                 await asyncio.sleep(10)
 
